@@ -11,37 +11,58 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 
 /**
- * Geek Help — read-only device diagnostics for written support.
- * Shows model, Android version, battery and storage, and lets the
- * owner copy/share a plain-text report. Collects nothing, sends nothing.
+ * Geek Help — dashboard + read-only device diagnostics for written support.
+ * Collects nothing, sends nothing; owner copies/shares the report.
  */
 class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         val report = buildReport()
-        val text = TextView(this).apply {
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        layout.addView(TextView(this).apply {
+            text = "🛟 Geek Help\nWritten Geek Help Delivered"
+            textSize = 26f
+            setPadding(48, 48, 48, 8)
+        })
+        layout.addView(Button(this).apply {
+            text = "✅ Pre-send safety checklist"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ChecklistActivity::class.java)) }
+        })
+        layout.addView(Button(this).apply {
+            text = "💬 Support templates / macros"
+            setOnClickListener { startActivity(Intent(this@MainActivity, TemplatesActivity::class.java)) }
+        })
+        val addressInput = EditText(this).apply { hint = "Paste address/hash to check format locally" }
+        val addressResult = TextView(this).apply { setPadding(48, 8, 48, 16) }
+        layout.addView(addressInput)
+        layout.addView(Button(this).apply {
+            text = "Check address format"
+            setOnClickListener { addressResult.text = SupportContent.checkAddressFormat(addressInput.text.toString()) }
+        })
+        layout.addView(addressResult)
+        layout.addView(TextView(this).apply {
             text = report
             textSize = 16f
-            setPadding(48, 48, 48, 24)
+            setPadding(48, 24, 48, 24)
             setTextIsSelectable(true)
-        }
-        val copy = Button(this).apply {
+        })
+        layout.addView(Button(this).apply {
             text = "Copy report"
             setOnClickListener {
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("Geek Help report", report))
                 Toast.makeText(this@MainActivity, "Report copied", Toast.LENGTH_SHORT).show()
             }
-        }
-        val share = Button(this).apply {
+        })
+        layout.addView(Button(this).apply {
             text = "Share report"
             setOnClickListener {
                 val intent = Intent(Intent.ACTION_SEND).apply {
@@ -51,13 +72,7 @@ class MainActivity : Activity() {
                 }
                 startActivity(Intent.createChooser(intent, "Share report"))
             }
-        }
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(text)
-            addView(copy)
-            addView(share)
-        }
+        })
         setContentView(ScrollView(this).apply { addView(layout) })
     }
 
